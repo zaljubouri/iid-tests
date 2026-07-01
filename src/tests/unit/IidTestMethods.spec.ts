@@ -20,6 +20,24 @@ describe('IidStatistics', () => {
 
       result.should.equal(3);
     });
+
+    it('should count runs of length one', () => {
+      const result = IidTestMethods.noOfDirectionalRuns([1, 3, 2, 4]);
+
+      result.should.equal(3);
+    });
+
+    it('should count a single run for a constant sequence', () => {
+      const result = IidTestMethods.noOfDirectionalRuns([2, 2, 2]);
+
+      result.should.equal(1);
+    });
+
+    it('should return zero for a single-element sequence', () => {
+      const result = IidTestMethods.noOfDirectionalRuns([5]);
+
+      result.should.equal(0);
+    });
   });
 
   describe('#lenOfDirectionalRuns', () => {
@@ -29,6 +47,18 @@ describe('IidStatistics', () => {
       const result = IidTestMethods.lenOfDirectionalRuns(input);
 
       result.should.equal(6);
+    });
+
+    it('should report a longest run of one for a strictly alternating sequence', () => {
+      const result = IidTestMethods.lenOfDirectionalRuns([1, 5, 2, 6]);
+
+      result.should.equal(1);
+    });
+
+    it('should count a run that starts at the beginning of the sequence', () => {
+      const result = IidTestMethods.lenOfDirectionalRuns([1, 2, 3, 4]);
+
+      result.should.equal(3);
     });
   });
 
@@ -50,6 +80,18 @@ describe('IidStatistics', () => {
 
       result.should.equal(5);
     });
+
+    it('should count a single run for a constant sequence', () => {
+      const result = IidTestMethods.noOfRunsMedian([1, 1, 1, 1]);
+
+      result.should.equal(1);
+    });
+
+    it('should count every run in an alternating sequence', () => {
+      const result = IidTestMethods.noOfRunsMedian([1, 5, 2, 6]);
+
+      result.should.equal(4);
+    });
   });
 
   describe('#lenOfRunsMedian', () => {
@@ -59,6 +101,18 @@ describe('IidStatistics', () => {
       const result = IidTestMethods.lenOfRunsMedian(input);
 
       result.should.equal(2);
+    });
+
+    it('should report a longest run of one for a strictly alternating sequence', () => {
+      const result = IidTestMethods.lenOfRunsMedian([1, 5, 2, 6]);
+
+      result.should.equal(1);
+    });
+
+    it('should report the full length for a constant sequence', () => {
+      const result = IidTestMethods.lenOfRunsMedian([1, 1, 1, 1]);
+
+      result.should.equal(4);
     });
   });
 
