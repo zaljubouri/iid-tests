@@ -1,30 +1,31 @@
-import { serialize } from 'v8';
 import { TransferDescriptor } from 'threads';
-import { expose, Transfer } from 'threads/worker';
+import { expose } from 'threads/worker';
 import { IidTestMethods } from '../IidTestMethods';
 import { IidTestName } from '../IidTestName';
 
+const runAllTests = (numArray: number[]): Record<string, number> => {
+  const testStatisticsResults: Record<string, number> = {};
+
+  Object.values(IidTestName).forEach((iidTestName) => {
+    testStatisticsResults[iidTestName] = IidTestMethods.runTest(
+      iidTestName as IidTestName,
+      numArray
+    );
+  });
+
+  return testStatisticsResults;
+};
+
 const iidTestWorker = {
-  runTests: (values: any): TransferDescriptor => {
-    const numArray = Array.from(new Uint32Array(values));
-    const testStatisticsResults: Record<string, number> = {};
-
-    Object.values(IidTestName).forEach((iidTestName) => {
-      testStatisticsResults[iidTestName] = IidTestMethods.runTest(
-        iidTestName as IidTestName,
-        numArray
-      );
-    });
-
-    const serializedResult = serialize(testStatisticsResults);
-    return Transfer(serializedResult.buffer, [serializedResult.buffer]);
+  runTests: (values: ArrayBuffer | TransferDescriptor<ArrayBuffer>): Record<string, number> => {
+    return runAllTests(Array.from(new Float64Array(values as ArrayBuffer)));
   },
-  shuffleArray: (values: any): TransferDescriptor => {
-    const numArray = Array.from(new Uint32Array(values));
-    const shuffledArray = IidTestMethods.shuffleArray(numArray);
-    const typedArray = Uint32Array.from(shuffledArray);
-
-    return Transfer(typedArray.buffer, [typedArray.buffer]);
+  shuffleAndRunTests: (
+    values: ArrayBuffer | TransferDescriptor<ArrayBuffer>
+  ): Record<string, number> => {
+    return runAllTests(
+      IidTestMethods.shuffleArray(Array.from(new Float64Array(values as ArrayBuffer)))
+    );
   },
 };
 
