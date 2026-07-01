@@ -93,11 +93,15 @@ describe('IidStatistics', () => {
   });
 
   describe('#periodicity', () => {
-    const tests = [{ input: [2, 1, 2, 1, 0, 1, 0, 1, 1, 2], expected: 5 }];
+    const tests = [
+      { input: [2, 1, 2, 1, 0, 1, 0, 1, 1, 2], p: 2, expected: 5 },
+      { input: [2, 1, 2, 1, 0, 1, 0, 1, 1, 2], p: 1, expected: 1 },
+      { input: [2, 1, 2, 1, 0, 1, 0, 1, 1, 2], p: 8, expected: 0 },
+    ];
 
     tests.forEach((test) => {
-      it('should do a periodicity test correctly', () => {
-        const result = IidTestMethods.periodicity(test.input);
+      it(`should do a periodicity test correctly for lag ${test.p}`, () => {
+        const result = IidTestMethods.periodicity(test.input, test.p);
 
         result.should.equal(test.expected);
       });
@@ -105,26 +109,29 @@ describe('IidStatistics', () => {
   });
 
   describe('#covariance', () => {
-    const tests = [{ input: [5, 2, 6, 10, 12, 3, 1], expected: 164 }];
+    const tests = [
+      { input: [5, 2, 6, 10, 12, 3, 1], p: 2, expected: 164 },
+      { input: [5, 2, 6, 10, 12, 3, 1], p: 1, expected: 241 },
+    ];
 
     tests.forEach((test) => {
-      it('should do a covariance test correctly', () => {
-        const result = IidTestMethods.covariance(test.input);
+      it(`should do a covariance test correctly for lag ${test.p}`, () => {
+        const result = IidTestMethods.covariance(test.input, test.p);
 
         result.should.equal(test.expected);
       });
     });
   });
 
-  // describe('#compression', () => {
-  //   const tests = [{ input: [144, 21, 139, 0, 0, 15], expected: 23 }];
+  describe('#compression', () => {
+    const tests = [{ input: [144, 21, 139, 0, 0, 15], expected: 25 }];
 
-  //   tests.forEach((test) => {
-  //     it('should do a compression test correctly', () => {
-  //       const result = IidTestMethods.compression(test.input);
+    tests.forEach((test) => {
+      it('should do a compression test correctly', () => {
+        const result = IidTestMethods.compression(test.input);
 
-  //       result.should.equal(test.expected);
-  //     });
-  //   });
-  // });
+        result.should.equal(test.expected);
+      });
+    });
+  });
 });

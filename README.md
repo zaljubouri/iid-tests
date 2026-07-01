@@ -2,11 +2,11 @@
 
 https://www.npmjs.com/package/iid-tests
 
-A script to run eleven\* statistical tests which will determine whether a collection of random variables are independent and identically distributed (IID). These tests are specified by the [National Institute of Standards and Technology](https://www.nist.gov/) in [NIST Special Publication 800-90B](https://doi.org/10.6028/NIST.SP.800-90B).
+A script to run eleven statistical tests which will determine whether a collection of random variables are independent and identically distributed (IID). These tests are specified by the [National Institute of Standards and Technology](https://www.nist.gov/) in [NIST Special Publication 800-90B](https://doi.org/10.6028/NIST.SP.800-90B).
+
+The periodicity and covariance tests are each run at the five lag parameters required by the specification (1, 2, 8, 16 and 32), so nineteen test statistics are evaluated in total.
 
 This tool is intended to be ran from the CLI using `npx` and utilises multiple threads (if available) by default.
-
-\* Due to a memory leak issue with zlib, the compression test has been commented out and so this package will only run ten tests.
 
 ## Usage
 
