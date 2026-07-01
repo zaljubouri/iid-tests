@@ -53,59 +53,11 @@ export class IidTestMethods {
   };
 
   static noOfDirectionalRuns = (values: number[]): number => {
-    const temp = [];
-
-    for (let i = 0; i < values.length - 1; i++) {
-      if (values[i] > values[i + 1]) temp[i] = -1;
-      else temp[i] = 1;
-    }
-
-    let currentRun = 1;
-    let runCount = 0;
-    let i = 0;
-    let currentValue = temp[i];
-
-    while (i < values.length) {
-      if (currentValue === temp[i]) {
-        currentRun += 1;
-        if (currentRun === 2) runCount += 1;
-      } else {
-        currentRun = 1;
-      }
-
-      currentValue = temp[i];
-      i += 1;
-    }
-
-    return runCount;
+    return IidTestMethods.countRuns(IidTestMethods.calculateDirections(values));
   };
 
   static lenOfDirectionalRuns = (values: number[]): number => {
-    const temp = [];
-
-    for (let i = 0; i < values.length - 1; i++) {
-      if (values[i] > values[i + 1]) temp[i] = -1;
-      else temp[i] = 1;
-    }
-
-    let currentRun = 1;
-    let longestRun = 0;
-    let i = 1;
-    let currentValue = temp[i];
-
-    while (i < values.length) {
-      if (currentValue === temp[i]) {
-        currentRun += 1;
-      } else {
-        if (currentRun > longestRun) longestRun = currentRun;
-        currentRun = 1;
-      }
-
-      currentValue = temp[i];
-      i += 1;
-    }
-
-    return longestRun;
+    return IidTestMethods.longestRun(IidTestMethods.calculateDirections(values));
   };
 
   static noOfIncreasesAndDecreases = (values: number[]): number => {
@@ -121,61 +73,11 @@ export class IidTestMethods {
   };
 
   static noOfRunsMedian = (values: number[]): number => {
-    const median = IidTestMethods.calculateMedian(values);
-    const temp = [];
-
-    for (let i = 0; i < values.length; i++) {
-      if (values[i] < median) temp[i] = -1;
-      else temp[i] = 1;
-    }
-
-    let currentRun = 1;
-    let runCount = 1;
-    let i = 0;
-    let currentValue = temp[i];
-
-    while (i < values.length) {
-      if (currentRun === 1) runCount += 1;
-      if (currentValue === temp[i]) {
-        currentRun += 1;
-      } else {
-        currentRun = 1;
-      }
-
-      currentValue = temp[i];
-      i += 1;
-    }
-
-    return runCount;
+    return IidTestMethods.countRuns(IidTestMethods.calculateMedianSigns(values));
   };
 
   static lenOfRunsMedian = (values: number[]): number => {
-    const median = IidTestMethods.calculateMedian(values);
-    const temp = [];
-
-    for (let i = 0; i < values.length; i++) {
-      if (values[i] < median) temp[i] = -1;
-      else temp[i] = 1;
-    }
-
-    let currentRun = 1;
-    let longestRun = 0;
-    let i = 0;
-    let currentValue = temp[i];
-
-    while (i < values.length) {
-      if (currentValue === temp[i]) {
-        currentRun += 1;
-      } else {
-        if (currentRun > longestRun) longestRun = currentRun;
-        currentRun = 1;
-      }
-
-      currentValue = temp[i];
-      i += 1;
-    }
-
-    return longestRun;
+    return IidTestMethods.longestRun(IidTestMethods.calculateMedianSigns(values));
   };
 
   static avgCollision = (values: number[]): number => {
@@ -270,6 +172,46 @@ export class IidTestMethods {
     }
 
     return array;
+  };
+
+  private static calculateDirections = (values: number[]): number[] => {
+    const directions = [];
+
+    for (let i = 0; i < values.length - 1; i++) {
+      directions.push(values[i] > values[i + 1] ? -1 : 1);
+    }
+
+    return directions;
+  };
+
+  private static calculateMedianSigns = (values: number[]): number[] => {
+    const median = IidTestMethods.calculateMedian(values);
+
+    return values.map((value) => (value < median ? -1 : 1));
+  };
+
+  private static countRuns = (sequence: number[]): number => {
+    if (sequence.length === 0) return 0;
+
+    let runCount = 1;
+
+    for (let i = 1; i < sequence.length; i++) {
+      if (sequence[i] !== sequence[i - 1]) runCount += 1;
+    }
+
+    return runCount;
+  };
+
+  private static longestRun = (sequence: number[]): number => {
+    let longestRun = 0;
+    let currentRun = 0;
+
+    for (let i = 0; i < sequence.length; i++) {
+      currentRun = i > 0 && sequence[i] === sequence[i - 1] ? currentRun + 1 : 1;
+      if (currentRun > longestRun) longestRun = currentRun;
+    }
+
+    return longestRun;
   };
 
   private static calculateMedian = (numbers: number[]) => {
