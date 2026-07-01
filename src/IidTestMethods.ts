@@ -3,7 +3,7 @@ import zlib from 'zlib';
 import { IidTestName } from './IidTestName';
 
 export class IidTestMethods {
-  static runTest = (iidTestName: IidTestName, values: number[], p?: number): number => {
+  static runTest = (iidTestName: IidTestName, values: number[]): number => {
     switch (iidTestName) {
       case IidTestName.Excursion:
         return IidTestMethods.excursion(values);
@@ -21,12 +21,28 @@ export class IidTestMethods {
         return IidTestMethods.avgCollision(values);
       case IidTestName.MaxCollision:
         return IidTestMethods.maxCollision(values);
-      case IidTestName.Periodicity:
-        return IidTestMethods.periodicity(values, p);
-      case IidTestName.Covariance:
-        return IidTestMethods.covariance(values, p);
-      // case IidTestName.Compression:
-      //   return IidTestMethods.compression(values);
+      case IidTestName.PeriodicityLag1:
+        return IidTestMethods.periodicity(values, 1);
+      case IidTestName.PeriodicityLag2:
+        return IidTestMethods.periodicity(values, 2);
+      case IidTestName.PeriodicityLag8:
+        return IidTestMethods.periodicity(values, 8);
+      case IidTestName.PeriodicityLag16:
+        return IidTestMethods.periodicity(values, 16);
+      case IidTestName.PeriodicityLag32:
+        return IidTestMethods.periodicity(values, 32);
+      case IidTestName.CovarianceLag1:
+        return IidTestMethods.covariance(values, 1);
+      case IidTestName.CovarianceLag2:
+        return IidTestMethods.covariance(values, 2);
+      case IidTestName.CovarianceLag8:
+        return IidTestMethods.covariance(values, 8);
+      case IidTestName.CovarianceLag16:
+        return IidTestMethods.covariance(values, 16);
+      case IidTestName.CovarianceLag32:
+        return IidTestMethods.covariance(values, 32);
+      case IidTestName.Compression:
+        return IidTestMethods.compression(values);
       default:
         return -1;
     }
@@ -255,13 +271,13 @@ export class IidTestMethods {
     return result;
   };
 
-  // static compression = (values: number[]): number => {
-  //   const stringValues = Buffer.from(values.join(' '));
+  static compression = (values: number[]): number => {
+    const stringValues = Buffer.from(values.join(' '));
 
-  //   const compressed = zlib.deflateSync(stringValues);
+    const compressed = zlib.deflateSync(stringValues);
 
-  //   return compressed.byteLength;
-  // };
+    return compressed.byteLength;
+  };
 
   static shuffleArray = (array: number[]): number[] => {
     for (let i = array.length - 1; i > 0; i--) {
