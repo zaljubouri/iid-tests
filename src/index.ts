@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 import fs from 'fs';
 import os from 'os';
-import { Pool, spawn, Transfer, Worker } from 'threads';
+import { ModuleThread, Pool, spawn, Transfer, Worker } from 'threads';
 import { QueuedTask } from 'threads/dist/master/pool';
-import { deserialize } from 'v8';
 import yargs from 'yargs';
 
 import { IidTestName } from './IidTestName';
@@ -61,10 +60,33 @@ const main = async () => {
     file = fs.readFileSync(argv.f, 'utf8');
   } catch (err) {
     console.error(err.message);
+    process.exitCode = 1;
     return;
   }
 
-  const values = file.split(',').map(Number);
+  const tokens = file
+    .split(',')
+    .map((token) => token.trim())
+    .filter((token) => token.length > 0);
+  const values = tokens.map(Number);
+
+  const invalidIndex = values.findIndex(Number.isNaN);
+  if (invalidIndex !== -1) {
+    console.error(
+      `Invalid number '${tokens[invalidIndex]}' at position ${
+        invalidIndex + 1
+      }; the file must contain only comma-separated numbers.`
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  if (values.length === 0) {
+    console.error('The given file contains no numbers.');
+    process.exitCode = 1;
+    return;
+  }
+
   const sampleSize = values.length;
   console.log(`Given dataset size is ${sampleSize.toLocaleString()}.`);
   if (values.length < 1000000)
@@ -75,13 +97,12 @@ const main = async () => {
 
   const pool = Pool(() => spawn<IidTestWorker>(new Worker('./workers/IidTestWorker')), threads);
 
-  const uint16Values = Uint32Array.from(values);
-  const testStatisticsOriginal = await pool.queue(
+  const originalValues = Float64Array.from(values);
+  const originalStatistics = await pool.queue(
     async (testRunner) =>
-      await testRunner.runTests(Transfer(uint16Values.buffer, [uint16Values.buffer]))
+      await testRunner.runTests(Transfer(originalValues.buffer, [originalValues.buffer]))
   );
-  const deserializedTestStatisticsOriginal = deserialize(new Uint8Array(testStatisticsOriginal));
-  if (argv.o) console.table(deserializedTestStatisticsOriginal);
+  if (argv.o) console.table(originalStatistics);
 
   Object.values(IidTestName).forEach((iidTestName) => {
     counterZero[iidTestName] = 0;
@@ -98,50 +119,36 @@ const main = async () => {
   }
   console.time('Time taken to complete permutation tests');
 
-  const iidTestTasks: QueuedTask<any, any>[] = [];
+  const iidTestTasks: QueuedTask<ModuleThread<IidTestWorker>, Record<string, number>>[] = [];
+  let completed = 0;
 
   for (let i = 0; i < 10000; i++) {
-    const shuffledArray = await pool.queue(async (testRunner) => {
-      const uint16ValuesToShuffle = Uint32Array.from(values);
-      return await testRunner.shuffleArray(
-        Transfer(uint16ValuesToShuffle.buffer, [uint16ValuesToShuffle.buffer])
+    const task = pool.queue(async (testRunner) => {
+      const valuesToShuffle = Float64Array.from(values);
+      return await testRunner.shuffleAndRunTests(
+        Transfer(valuesToShuffle.buffer, [valuesToShuffle.buffer])
       );
     });
-    iidTestTasks.push(
-      pool.queue(async (testRunner) => {
-        const uint16ShuffledValues = new Uint32Array(shuffledArray);
-        return await testRunner.runTests(
-          Transfer(uint16ShuffledValues.buffer, [uint16ShuffledValues.buffer])
-        );
+    task
+      .then(() => {
+        completed += 1;
+        if (completed % loadingBreakpoint === 0 && process.stdout.isTTY) {
+          process.stdout.cursorTo(0);
+          process.stdout.write(`${completed.toLocaleString()} / 10,000 arrays completed`);
+        }
       })
-    );
-    if (i % loadingBreakpoint === 0) {
-      if (process.stdout.isTTY) {
-        process.stdout.cursorTo(0);
-        process.stdout.write(`${i.toLocaleString()} / 10,000 arrays completed`);
-      }
-    }
+      .catch(() => {
+        // Errors are surfaced by the Promise.all below.
+      });
+    iidTestTasks.push(task);
   }
 
-  await Promise.all(iidTestTasks);
-  for (let i = 0; i < iidTestTasks.length; i++) {
-    iidTestTasks[i].then((shuffledArrayStatistics) => {
-      const deserialisedShuffledArrayStatistics = deserialize(
-        new Uint8Array(shuffledArrayStatistics)
-      );
-      if (i % 1000 === 0) console.table(deserialisedShuffledArrayStatistics);
-      Object.values(IidTestName).forEach((iidTestName) => {
-        if (
-          deserialisedShuffledArrayStatistics[iidTestName] >
-          deserializedTestStatisticsOriginal[iidTestName]
-        )
-          counterZero[iidTestName] += 1;
-        if (
-          deserialisedShuffledArrayStatistics[iidTestName] ===
-          deserializedTestStatisticsOriginal[iidTestName]
-        )
-          counterOne[iidTestName] += 1;
-      });
+  const shuffledStatistics = await Promise.all(iidTestTasks);
+
+  for (const statistics of shuffledStatistics) {
+    Object.values(IidTestName).forEach((iidTestName) => {
+      if (statistics[iidTestName] > originalStatistics[iidTestName]) counterZero[iidTestName] += 1;
+      if (statistics[iidTestName] === originalStatistics[iidTestName]) counterOne[iidTestName] += 1;
     });
   }
 
